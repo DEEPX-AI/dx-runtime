@@ -1,5 +1,88 @@
 # RELEASE_NOTES
 
+## DX-Runtime v2.5.1 / 2026-11-27
+
+- DX_FW: v2.8.1
+- NPU Driver: v2.7.1
+- DX-RT: v3.5.1
+- DX-STREAM: v3.2.1
+- DX-APP: v3.3.1
+
+---
+
+### Highlights
+
+TBD
+
+---
+
+Here are the **DX-Runtime v2.5.1** Release Notes for each module.
+
+### DX_FW (v2.8.1)
+
+**_1. Changed_**
+- TBD
+
+**_2. Fixed_**
+- TBD
+
+**_3. Added_**
+- TBD
+
+---
+
+### NPU Driver (v2.7.1)
+
+**_1. Changed_**
+- TBD
+
+**_2. Fixed_**
+- TBD
+
+**_3. Added_**
+- TBD
+
+---
+
+### DX-RT (v3.5.1)
+
+**_1. Changed_**
+- TBD
+
+**_2. Fixed_**
+- TBD
+
+**_3. Added_**
+- TBD
+
+---
+
+### DX-STREAM (v3.2.1)
+
+**_1. Changed_**
+- TBD
+
+**_2. Fixed_**
+- TBD
+
+**_3. Added_**
+- TBD
+
+---
+
+### DX-APP (v3.3.1)
+
+**_1. Changed_**
+- TBD
+
+**_2. Fixed_**
+- TBD
+
+**_3. Added_**
+- TBD
+
+---
+
 ## DX-Runtime v2.5.0 / 2026-10-23
 
 - DX_FW: v2.7.6
