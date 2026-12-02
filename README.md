@@ -84,7 +84,7 @@ curl -fsSL https://raw.githubusercontent.com/DEEPX-AI/dx-runtime/main/oneline-in
 
 It tracks the newest published build of each component, which may be a combination that has not been tested
 together. Pin versions with `DX_RT_VERSION`, `DX_DRIVER_VERSION` and `DX_FW_VERSION`
-(e.g. `curl -fsSL ... | DX_RT_VERSION=3.5.0 sh`), or use `install.sh` for a tested set. Remove it with
+(e.g. `curl -fsSL ... | DX_RT_VERSION=3.5.1 sh`), or use `install.sh` for a tested set. Remove it with
 `oneline-uninstall.sh` from the same URL.
 
 **APT repository** — the driver and DX-RT as Debian packages (`amd64`, `arm64`), upgraded with `apt`. Firmware,
@@ -105,7 +105,7 @@ sudo apt install dxrt-driver-dkms libdxrt-bin
 If the fingerprint does not match, stop and do not install the key. The `dx_engine` Python wheels are in
 `/usr/share/libdxrt-bin/python/`. Update the firmware with `./install.sh --target=dx_fw`.
 
-**Docker** — prebuilt `dx-runtime` images for amd64 and arm64 →
+**Docker** — prebuilt `dx-runtime` images (DX-RT only) for amd64 and arm64 →
 [Docker Guide](https://github.com/DEEPX-AI/dx-all-suite/blob/main/docker/README.md)
 
 Details for every route → [Setting Up Environment](https://developer.deepx.ai/tech-docs/DX-AllSuite/Setting_Up_Environment/)
