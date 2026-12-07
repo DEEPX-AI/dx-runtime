@@ -1,5 +1,140 @@
 # RELEASE_NOTES
 
+## DX-Runtime v2.5.1 / 2026-11-27
+
+- DX_FW: v2.8.1
+- NPU Driver: v2.7.1
+- DX-RT: v3.5.1
+- DX-STREAM: v3.2.1
+- DX-APP: v3.3.1
+
+---
+
+### Highlights
+
+- **Open-source license compliance**: NPU Driver relicensed to GPL-2.0-only, license texts and third-party notices (`COPYING`, `NOTICE.md`, `THIRD_PARTY_NOTICES`) shipped with the NPU Driver, DX-RT, DX-STREAM, and DX-APP packages, DX-APP model license labels based on the model weights, and replacement of non-redistributable sample images
+- **DX-RUNTIME v2.5.1**: rewritten `README.md` (component overview, system requirements, Quick Start), DEEPX Tech Docs installation guide link in `install.sh`
+- **DX_FW v2.8.1 / NPU Driver v2.7.1**: reliable recovery after a firmware update or CPU reset (no power cycle, FW ready wait 5 s → 30 s, late-ready recovery without driver reload), FW doorbell queue for inference requests (`queue_proto`), removal of the Xilinx XDMA module (`pci_xilinx`)
+- **DX-RT v3.5.1**: once-per-buffer DMA registration (lower kernel CPU usage in library mode), `dxrtd` memory-safety and multi-NPU fixes, FW RMAP recovery, LPDDR4/LPDDR5 status reporting (JEDEC MR4), checksum-verified ONNX Runtime download with a DEEPX mirror fallback, NFH acceleration on Windows x64 (`dxrun --accel-nfh`)
+- **DX-STREAM v3.2.1**: user-provided RTSP URLs in the RTSP example (`--rtsp-url`)
+- **DX-APP v3.3.1**: license acknowledgement in `download_models.py`, License column in `MODELS.md`, manuals moved to the DEEPX Tech Docs site (`docs/` and `tests/` removed from the release package)
+
+> [!IMPORTANT]
+> **Action required before upgrading**
+>
+> - **NPU Driver source builds**: The Xilinx XDMA PCIe module (`pci_xilinx`) was removed. `PCIE=xilinx` and `module_insert.sh -m xilinx` are no longer supported; use `deepx`
+> - **DX-RT**: `DXRT_FORCE_DEVICE_ID` is no longer read; select devices with `InferenceOption::devices` or `dxrun -d`. Update scripts that parse exception messages (now multi-line: type, message, and `(file:line:function)`) or the `dxrun` latency report (NPU Latency / Host Latency replace NPU Processing Time / E2E Response Time)
+> - **DX-APP**: Sample images were replaced (`sample/ILSVRC2012` → `sample/coco`, `sample_parking.jpg` → `sample_road.jpg`, `sample_baggage_cart_airport.jpg` → `sample_suitcase.jpg`); update any scripts that use the old paths. `download_models.py` now asks for a y/n license acknowledgement when run on a terminal
+
+---
+
+Here are the **DX-Runtime v2.5.1** Release Notes for each module.
+
+### DX-RUNTIME (v2.5.1)
+
+**_1. Changed_**
+- Rewrote `README.md` with a component overview, system requirements, and a Quick Start
+- Changed `install.sh` to link to the DEEPX Tech Docs installation guide on unsupported OS and architecture
+
+**_2. Fixed_**
+
+**_3. Added_**
+
+---
+
+### DX_FW (v2.8.1)
+
+**_1. Changed_**
+
+**_2. Fixed_**
+- Fixed the device sometimes not coming back after a firmware update or CPU reset, which left it hung until a power cycle
+- Fixed `boot_env` being erased and rewritten on every boot; it is now written only when its contents change
+- Fixed the fan control logic on single-die (COB) boards
+
+**_3. Added_**
+- Added an OTP update option for factory testing
+
+---
+
+### NPU Driver (v2.7.1)
+
+**_1. Changed_**
+- Relicensed the driver from the DEEPX proprietary license to GPL-2.0-only; the ioctl headers (`dxrt_drv.h`, `dx_message.h`) are `GPL-2.0-only WITH Linux-syscall-note`, so userspace programs that use them are not derivative works of the driver
+- Removed the Xilinx XDMA PCIe module (`pci_xilinx`); only `deepx` is supported (`PCIE=xilinx` and `module_insert.sh -m xilinx` were removed)
+- Raised the wait for the FW to come back after a FW update or reset from 5 s to 30 s; a FW that returns later becomes ready again without reloading the driver (`fw_reboot_ready_timeout_ms`, `late_ready_window_ms` module parameters)
+
+**_2. Fixed_**
+- Fixed `dxcli` sometimes reporting "came back with firmware 0.0.0" and failing after a successful firmware update
+- Removed local build artifacts (`Module.symvers`, `*.mod.c`, `modules.order`), sanity test logs, and the prebuilt `pcie_test` binary from the DKMS package
+- Restored the original copyright notices in source files derived from the Linux kernel (dw-edma, virt-dma, `dmaengine.h`) and the Xilinx XDMA driver
+
+**_3. Added_**
+- Added the FW doorbell queue for inference requests when the FW supports it, keeping the lock handshake for older FW (`queue_proto` module parameter forces either one); added sysfs `queue/protocol` and `queue/fw_v1_host`
+- Added the GPL-2.0 full text (`COPYING`) and a license summary (`/usr/share/doc/dxrt-driver-dkms/copyright`) to the DKMS package
+
+---
+
+### DX-RT (v3.5.1)
+
+**_1. Changed_**
+- Registered user buffers with the driver once per buffer instead of pinning and DMA-mapping/unmapping them on every inference, reducing kernel CPU usage. Applies only to library mode (`USE_SERVICE=OFF` source builds), not to the Debian package (service mode); requires `dxrt-driver-dkms` 2.7.0 or later, and older drivers fall back to the previous path
+- Removed the `DXRT_FORCE_DEVICE_ID` environment variable; select devices with `InferenceOption::devices` or `dxrun -d`
+- Changed exception messages to print the type, message, and source location `(file:line:function)` on separate lines instead of `{"message":file:line:function}`; the driver version error now shows the current/required versions and where to get `dxrt-driver-dkms`
+- Split the `dxrun` latency report into NPU Latency and Host Latency (NPU Processing Time and E2E Response Time removed); `dxrun -s` honors `--loops`/`--time` and reports per-request averages once
+- Changed `dxcli -u` to wait for the updated firmware to answer instead of a fixed 4 s, failing on a version mismatch or no answer; RMAP uploads are verified by read-back and retried up to 3 times
+- Changed `dxrtd` to notify only the clients using a faulted NPU; Windows `dxrtd` opts out of power throttling (EcoQoS), removing 10–30 ms latency spikes on hybrid CPUs
+- Changed `SanityCheck.sh` to run without `sudo` (the `lspci` driver checks and `dmesg` capture were removed)
+- Changed `install.sh` to record the ONNX Runtime download source (`microsoft` or `deepx-mirror`) in the build log and `util/.onnx_source_<arch>`, pin the DEEPX mirror URL to a commit SHA, and list the tried sources and offline install steps on failure
+
+**_2. Fixed_**
+- Fixed `dxrtd` releasing task memory while a DMA from the same process was still in flight, not reclaiming the NPU memory of a process killed during model loading, and a memfd/memory leak on each `InferenceEngine` release in service mode
+- Fixed tasks being registered on the wrong device in multi-NPU setups
+- Fixed FW RMAP recovery requests not being answered in service mode and `dxrtd` terminating on FW CPU/DONE recovery events; library mode now restores the RMAP of all loaded models
+- Fixed the output decode of `CHANNEL_LAST_TO_FIRST` tensors with batch > 1 and channel > 1, which mixed up the batch and channel axes
+- Fixed a DX-M1 M.2 module with LPDDR4X being shown as M1M instead of M1
+- Fixed Windows issues: `dxrt_cxx_api.h` compile errors (`ERROR`, `max`, `DEBUG` macro collisions, `UNICODE` builds) and possible heap corruption in `MemAlloc`, `MemFree`, and `GetFileList` depending on the `<windows.h>` include order; `dxrtd --install` now quotes the service path and restarts on failure; `dxrtd` exits promptly after an unrecoverable device fault
+- Fixed `install.sh` extracting a partial ONNX Runtime archive; it now retries the download from the DEEPX mirror
+- Fixed missing third-party notices: added XNNPACK to `NOTICE.md`; `NOTICE.md` and the bundled ONNX Runtime `LICENSE`/`ThirdPartyNotices.txt` now ship in the `libdxrt-bin` package (`/usr/share/doc/libdxrt-bin/`), the `dx_engine` wheel, and source builds (`share/doc/dxrt`)
+- Corrected the Python wheel install steps in `README.md` and the Linux installation guide
+
+**_3. Added_**
+- Added LPDDR4/LPDDR5 status reporting from JEDEC MR4, including low/high temperature limit exceeded states
+- Added the DEEPX ONNX Runtime mirror (`DEEPX-AI/onnxruntime`) as a download fallback, with sha256 verification before extraction (aborts on mismatch); the mirror does not cover the DEEPX pre-built ONNX Runtime
+- Added SSE2 NFH acceleration on Windows x64 via `Configuration::ITEM::NFH_ACCELERATION` and `dxrun --accel-nfh` (off by default)
+- Added `scripts/check_rmap_recovery.sh` to check FW RMAP recovery results from the `dxrtd` journal and FW UART log
+- Added the expected `dxcli -s` output and troubleshooting tips to the `README.md` Quick Start
+
+---
+
+### DX-STREAM (v3.2.1)
+
+**_1. Changed_**
+- Changed the RTSP example to run with user-provided RTSP URLs (`--rtsp-url`)
+- Corrected the license metadata (meson, GStreamer plugin) to match `LICENSE`
+
+**_2. Fixed_**
+
+**_3. Added_**
+- Added `THIRD_PARTY_NOTICES` for third-party open-source components
+
+---
+
+### DX-APP (v3.3.1)
+
+**_1. Changed_**
+- Changed `download_models.py` to ask for a y/n acknowledgement of the model license notice before downloading on a terminal
+- Changed model license labels to follow the upstream license of the model weights rather than the source code
+- Replaced sample images that cannot be redistributed: `sample/ILSVRC2012` → `sample/coco`, `sample_parking.jpg` → `sample_road.jpg`, `sample_baggage_cart_airport.jpg` → `sample_suitcase.jpg`; added `sample_denoising.jpg`, `sample_dark_room.jpg`, and `sample_lowlight.jpg`
+- Removed `docs/` and `tests/` from the release package; the manuals are now on the DEEPX Tech Docs site
+
+**_2. Fixed_**
+
+**_3. Added_**
+- Added `THIRD_PARTY_NOTICES`, a License column in `MODELS.md`, and license notes in the example READMEs and model cards
+
+
+---
+
 ## DX-Runtime v2.5.0 / 2026-10-23
 
 - DX_FW: v2.7.6
@@ -646,7 +781,7 @@ Here are the **DX-Runtime v2.2.2** Release Notes for each module.
 ### DX-APP (v3.0.2)
 
 **_1. Changed_**
-- Copy of dxrt and vkpkg DLLs into the dx-app/bin directory when building with MSVC.
+- Copy of dxrt and vcpkg DLLs into the dx-app/bin directory when building with MSVC.
 - Updated sample models version from dx_com v2.2.0 to v2.2.1
 
 **_2. Fixed_**
